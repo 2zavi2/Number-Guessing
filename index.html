@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abrakadabra – Zahlenraten</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top,#25365c,#101323 65%);color:#f5f7ff;font:16px system-ui,sans-serif}.game{width:min(100%,500px);padding:32px;background:#191f34;border:1px solid #39445f;border-radius:24px;box-shadow:0 24px 80px #0005}h1{font-size:clamp(32px,8vw,46px);margin:8px 0;letter-spacing:-2px}p{color:#bbc5db;line-height:1.5}.tag{color:#a6b9ff;font-size:12px;letter-spacing:3px;font-weight:800}.stats{display:flex;gap:12px;margin:24px 0}.stat{flex:1;background:#111629;padding:14px;border-radius:14px;color:#bbc5db;font-size:13px}.stat strong{display:block;color:white;font-size:26px}.bar{display:flex;gap:5px;margin-bottom:24px}.bar span{height:8px;border-radius:8px;background:#84a1ff;flex:1}.bar span.used{background:#333b50}form{display:flex;gap:10px}input,button{font:inherit;border-radius:12px;padding:14px;border:1px solid #46516d}input{width:100%;min-width:0;background:#101526;color:white;font-size:20px}button{background:#a9bdff;color:#111629;font-weight:750;cursor:pointer;border:none}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #d5dfff;outline-offset:3px}.message{min-height:76px;margin:18px 0 8px;font-size:19px;font-weight:650;display:flex;align-items:center}.good{color:#80e3ae}.bad{color:#ffb0a4}.history{display:flex;gap:7px;flex-wrap:wrap;min-height:32px}.chip{border:1px solid #46516d;border-radius:8px;padding:6px 10px;font-size:14px}.restart{width:100%;margin-top:24px;background:#303b58;color:#fff}.foot{text-align:center;font-size:12px;margin:22px 0 0;color:#a4aec5}@media(max-width:380px){.game{padding:20px}form{flex-direction:column}}
+
+.egg{position:fixed;inset:0;z-index:10;display:grid;place-items:center;pointer-events:none;background:#080c19c9;overflow:hidden}.egg[hidden]{display:none}.egg-inner{text-align:center;padding:20px;position:relative;z-index:2}.egg-number{font-size:clamp(90px,25vw,210px);font-weight:950;line-height:1;text-shadow:0 6px 25px #0008;animation:pop .45s both}.egg-label{font-size:clamp(25px,7vw,55px);font-weight:900;letter-spacing:3px}.egg-hands{display:flex;justify-content:center;gap:40px;font-size:70px}.egg-hands span{display:inline-block;animation:seesaw .65s ease-in-out infinite alternate}.egg-hands span:nth-child(2){animation-direction:alternate-reverse}.egg[data-kind="67"]{color:#a9bdff}.egg[data-kind="69"]{color:#ffdc78}.egg[data-kind="187"]{color:#9ef7dd;background:#101822ed}.egg[data-kind="187"] .egg-number{font-style:italic;letter-spacing:8px;text-shadow:5px 5px #643eae,-4px -4px #315c64}.equalizer{display:flex;justify-content:center;gap:8px;height:65px;align-items:center;margin-top:20px}.equalizer i{width:12px;height:60px;background:currentColor;border-radius:5px;animation:beat .45s alternate infinite}.particle{position:absolute;top:-30px;font-size:24px;animation:fall 2s linear both}.egg[data-kind="69"] .egg-number{animation:pop .5s both,tilt .55s .5s alternate 3}.egg[data-kind="187"] .egg-number{animation:pop .5s both,beat .45s .5s alternate 4}@keyframes pop{from{transform:scale(.15);opacity:0}to{transform:scale(1);opacity:1}}@keyframes seesaw{from{transform:translateY(-15px) rotate(-10deg)}to{transform:translateY(15px) rotate(10deg)}}@keyframes beat{from{transform:scaleY(.5)}to{transform:scaleY(1)}}@keyframes tilt{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}@keyframes fall{to{transform:translateY(115vh) rotate(300deg);opacity:0}}@media(prefers-reduced-motion:reduce){.egg *, .egg *::before{animation:none!important}.particle{display:none}}
+.egg[data-kind="quick"]{background:#080c1955;color:var(--accent)}.egg[data-kind="quick"] .egg-number{font-size:clamp(65px,20vw,150px);animation:none}.egg[data-kind="quick"] .egg-label{font-size:clamp(18px,5vw,32px);letter-spacing:1px}.quick-symbol{font-size:clamp(45px,12vw,85px);display:block}.quick-particle{position:absolute;left:50%;top:50%;font-size:30px;z-index:1}@media(prefers-reduced-motion:reduce){.quick-particle{display:none}}</style>
+</head>
+<body>
+<main class="game">
+<div class="tag">ZAHLEN-CHALLENGE</div>
+<h1>Abrakadabra ✨</h1>
+<p>Errate die geheime Zahl zwischen <strong>1 und 100</strong>. Du hast 10 Versuche!</p>
+<div class="stats"><div class="stat">Versuche übrig<strong id="remaining">10</strong></div><div class="stat">Bestleistung<strong id="best">–</strong></div></div>
+<div class="bar" id="bar" aria-hidden="true"></div>
+<form id="form" novalidate><input id="guess" type="number" min="1" max="187" step="1" required placeholder="1–100" aria-label="Deine Zahl" autocomplete="off"><button id="submit" type="button">Raten</button></form>
+<div id="message" class="message" role="status" aria-live="polite">Welche Zahl könnte es sein?</div>
+<p>Deine bisherigen Tipps:</p><div class="history" id="history"></div>
+<button class="restart" id="restart">↻ Neues Spiel</button>
+<p class="foot">Abrakadabra · 100 Zahlen, 100 Überraschungen!</p>
+</main>
+<div id="egg" class="egg" hidden aria-hidden="true"></div>
+<script>
+const $ = id => document.getElementById(id);
+let secret, attempts, finished, best = null;
+try { const saved = Number(localStorage.getItem('abrakadabra-best')); if (Number.isInteger(saved) && saved >= 1 && saved <= 10) best = saved; } catch(e) {}
+function update(){
+ $('remaining').textContent = 10-attempts;
+ $('best').textContent = best === null ? '–' : best;
+ $('bar').textContent = '';
+ for(let i=0;i<10;i++){const segment=document.createElement('span');if(i>=10-attempts)segment.className='used';$('bar').appendChild(segment);}
+}
+function message(text,style=''){ $('message').textContent=text; $('message').className='message '+style; }
+let eggTimer;
+function hideEgg(){clearTimeout(eggTimer);$('egg').hidden=true;$('egg').textContent='';}
+function showEgg(n){
+ hideEgg();const egg=$('egg');egg.dataset.kind=String(n);
+ const content={67:'<div class="egg-number">6&nbsp;7</div><div class="egg-label">SIX SEVEN!</div><div class="egg-hands"><span>🫴</span><span>🫴</span></div><div>🏀</div>',69:'<div class="egg-number">69</div><div class="egg-label">NICE 😎</div>',187:'<div class="egg-number">187</div><div class="egg-label">HIP-HOP MODE 🎤</div><div class="equalizer">'+Array.from({length:9},(_,i)=>'<i style="animation-delay:'+i*.08+'s"></i>').join('')+'</div>'};
+ egg.innerHTML='<div class="egg-inner">'+content[n]+'</div>';egg.hidden=false;
+ const symbols=n===67?['🏀','6','7']:n===69?['✨','⭐','😎']:['🎵','🎶','🎧'];
+ for(let i=0;i<25;i++){const p=document.createElement('span');p.className='particle';p.textContent=symbols[i%3];p.style.left=(Math.random()*95)+'%';p.style.animationDelay=(Math.random()*.7)+'s';egg.appendChild(p);}
+ eggTimer=setTimeout(hideEgg,2600);
+}
+const themes=[["🥇", "Nummer eins"], ["🦢", "Schwanensee"], ["🔺", "Dreieck"], ["🍀", "Glücksklee"], ["⭐", "Sternenregen"], ["🎲", "Würfelglück"], ["🌈", "Regenbogen"], ["🐙", "Oktopus"], ["🐈", "Neun Leben"], ["🔟", "Volle Punktzahl"], ["⚽", "Elf auf dem Platz"], ["🕛", "Mitternacht"], ["🐈‍⬛", "Schwarze Katze"], ["💌", "Herzpost"], ["🎾", "Matchball"], ["🎮", "Pixelpower"], ["🦋", "Schmetterling"], ["🎂", "Geburtstag"], ["🌙", "Mondflug"], ["🪙", "Münzregen"], ["🃏", "Blackjack"], ["🦆", "Entenparade"], ["🏀", "Basketball"], ["🕰️", "Rund um die Uhr"], ["🎄", "Weihnachten"], ["🔤", "Alphabet"], ["🍦", "Eiszeit"], ["🌒", "Mondphase"], ["🐸", "Froschsprung"], ["🍕", "Pizzaparty"], ["🎃", "Halloween"], ["🦷", "Zahnpasta-Alarm"], ["🛸", "UFO"], ["🦀", "Krabbenparty"], ["🍿", "Kinozeit"], ["🧭", "Kompass"], ["🪐", "Planetenflug"], ["🐝", "Bienenschwarm"], ["🦖", "Dino-Time"], ["🌊", "Wellenreiter"], ["🐧", "Pinguinrutsch"], ["🌌", "Antwort auf alles"], ["🛹", "Kickflip"], ["🚂", "Expresszug"], ["📐", "Winkel"], ["🧬", "DNA"], ["🦜", "Papagei"], ["⌛", "Zeitreise"], ["🐢", "Turbo-Schildkröte"], ["🎉", "Halbzeit"], ["👽", "Area 51"], ["🃏", "Kartenspiel"], ["🧁", "Cupcake"], ["🦩", "Flamingo"], ["🚗", "Doppelfünf"], ["🪁", "Drachenflug"], ["🍔", "Burgerregen"], ["🐬", "Delfinsprung"], ["🧊", "Eiswürfel"], ["⏱️", "Eine Minute"], ["🦉", "Nachteule"], ["🍉", "Melonenparty"], ["🧙", "Zaubertrick"], ["♟️", "Schachbrett"], ["🦕", "Jurassic Mode"], ["🚙", "Route 66"], ["🏀", "SIX SEVEN"], ["🐲", "Drachenflug"], ["😎", "NICE"], ["🪩", "Disco"], ["🐿️", "Eichhörnchen"], ["🧩", "Puzzle"], ["🦄", "Einhorn"], ["🎨", "Farbsplash"], ["🏆", "Dreiviertel"], ["🐳", "Walfontäne"], ["🎰", "Lucky 77"], ["🦥", "Faultier-Speed"], ["🍩", "Donutwirbel"], ["🎧", "80er Vibes"], ["🤖", "Roboter"], ["🐨", "Koala"], ["🦊", "Fuchssprung"], ["🛼", "Rollschuh"], ["🦚", "Pfauenrad"], ["🍓", "Erdbeerregen"], ["🛰️", "Satellit"], ["♾️", "Doppel-Acht"], ["🐼", "Panda-Party"], ["📐", "Rechter Winkel"], ["🦒", "Giraffe"], ["🌻", "Sonnenblume"], ["🛶", "Paddeltour"], ["🐠", "Aquarium"], ["🧲", "Magnetkraft"], ["🐯", "Tiger"], ["🎈", "Ballonflug"], ["🦔", "Igelrolle"], ["🚀", "Fast geschafft"], ["💯", "Hundert Prozent"]];
+function quickEgg(n){
+ hideEgg(); const egg=$('egg'); egg.dataset.kind='quick';
+ const [symbol,label]=themes[n-1]; egg.style.setProperty('--accent',`hsl(${n*137.508%360} 90% 78%)`);
+ const inner=document.createElement('div');inner.className='egg-inner';
+ for(const [cls,value] of [['quick-symbol',symbol],['egg-number',String(n)],['egg-label',label]]){const el=document.createElement('div');el.className=cls;el.textContent=value;inner.appendChild(el);}
+ egg.appendChild(inner);egg.hidden=false;
+ if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches && typeof inner.animate==='function'){
+ const motions=[['translateY(45px) scale(.6)','translateY(-12px) scale(1.1)'],['rotate(-45deg) scale(.4)','rotate(12deg) scale(1.1)'],['translateX(-120px)','translateX(15px)'],['scaleX(.1) scaleY(1.4)','scaleX(1.15)'],['translateY(-100px) rotate(20deg)','translateY(10px)'],['scale(.2) rotate(180deg)','scale(1.1) rotate(0deg)'],['translateX(100px) skewX(-25deg)','translateX(-10px)'],['scaleY(.1)','scaleY(1.2)'],['rotateY(90deg)','rotateY(-15deg)'],['translate(-60px,60px) rotate(-30deg)','translate(10px,-10px)']];
+ const [a,b]=motions[(n-1)%10];inner.animate([{transform:a,opacity:0},{transform:b,opacity:1,offset:.3},{transform:'none',opacity:1,offset:.75},{transform:'scale(.85)',opacity:0}],{duration:820,fill:'both'});
+ for(let i=0;i<10;i++){const el=document.createElement('span');el.className='quick-particle';el.textContent=symbol;egg.appendChild(el);const angle=(i/10)*Math.PI*2+n*.39;const radius=80+n*1.4;const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;el.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:0},{opacity:.9,offset:.25},{transform:`translate(${x}px,${y}px) rotate(${(n%9-4)*45}deg) scale(.65)`,opacity:0}],{duration:780,fill:'both'});}
+ }
+ eggTimer=setTimeout(hideEgg,850);
+}
+
+function start(){
+ hideEgg();
+ secret=Math.floor(Math.random()*100)+1; attempts=0; finished=false;
+ $('history').textContent = ''; $('guess').disabled=false; $('submit').disabled=false; $('guess').value='';
+ message('Welche Zahl könnte es sein?');update();$('guess').focus();
+}
+function finish(){finished=true;$('guess').disabled=true;$('submit').disabled=true;$('restart').focus();}
+function guessNumber(){
+ if(finished)return;
+ const n=Number($('guess').value);
+ if(n===187){showEgg(n);message('Easter Egg entdeckt! Rate weiter zwischen 1 und 100.');$('guess').value='';$('guess').focus();return;}
+ if(!Number.isInteger(n)||n<1||n>100){message('Bitte gib eine ganze Zahl von 1 bis 100 ein.','bad');return;}
+ if(n===67||n===69)showEgg(n);else quickEgg(n);
+ attempts++;
+ const chip=document.createElement('span');chip.className='chip';chip.textContent=n+(n===secret?' ✓':n<secret?' ↑':' ↓');$('history').appendChild(chip);
+ if(n===secret){
+  const record=best===null||attempts<best;
+  if(record){best=attempts;try{localStorage.setItem('abrakadabra-best',String(best));}catch(e){}}
+  message('🎉 Richtig! '+secret+' in '+attempts+(attempts===1?' Versuch!':' Versuchen!')+(record?' Neuer Rekord!':''),'good');finish();
+ }else if(attempts===10){message('Keine Versuche mehr! Die Zahl war '+secret+'.','bad');finish();}
+ else{message(n<secret?'⬆ Die gesuchte Zahl ist größer!':'⬇ Die gesuchte Zahl ist kleiner!');$('guess').value='';$('guess').focus();}
+ update();
+}
+$('submit').addEventListener('click', guessNumber);
+$('form').addEventListener('submit', function(event){event.preventDefault();guessNumber();});
+$('guess').addEventListener('keydown', function(event){if(event.key === 'Enter'){event.preventDefault();guessNumber();}});
+$('restart').addEventListener('click',start);start();
+</script>
+</body>
+</html>
